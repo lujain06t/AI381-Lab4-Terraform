@@ -1,0 +1,44 @@
+﻿name: terraform-local
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "infra/**"
+      - "Dockerfile"
+  push:
+    branches: [main]
+    paths:
+      - "infra/**"
+      - "Dockerfile"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  terraform:
+    name: Terraform Format, Validate and Plan
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Check formatting
+        run: terraform fmt -check -recursive infra
+
+      - name: Initialize Terraform
+        run: terraform -chdir=infra init -backend=false
+
+      - name: Validate Terraform
+        run: terraform -chdir=infra validate
+
+      - name: Build local API image
+        run: docker build -t churn-api:local .
+
+      - name: Terraform Plan
+        run: terraform -chdir=infra plan -input=false -no-color -var="docker_context=default"
