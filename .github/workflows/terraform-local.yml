@@ -6,11 +6,13 @@ on:
     paths:
       - "infra/**"
       - "Dockerfile"
+      - ".github/workflows/terraform-local.yml"
   push:
     branches: [main]
     paths:
       - "infra/**"
       - "Dockerfile"
+      - ".github/workflows/terraform-local.yml"
   workflow_dispatch:
 
 permissions:
@@ -40,5 +42,8 @@ jobs:
       - name: Build local API image
         run: docker build -t churn-api:local .
 
+      - name: Configure Docker context for CI
+        run: docker context create ci --docker "host=unix:///var/run/docker.sock"
+
       - name: Terraform Plan
-        run: terraform -chdir=infra plan -input=false -no-color -var="docker_context=default"
+        run: terraform -chdir=infra plan -input=false -no-color -var="docker_context=ci"
